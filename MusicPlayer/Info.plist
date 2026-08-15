@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- Cho phép app tiếp tục phát nhạc khi bị đưa xuống nền hoặc khoá màn hình.
+	     Trong Xcode bạn bật nó ở tab Signing & Capabilities → Background Modes → Audio.
+	     Thiếu key này thì nhạc sẽ TẮT ngay khi bạn thoát app. -->
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>audio</string>
+	</array>
+</dict>
+</plist>
