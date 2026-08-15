@@ -119,3 +119,139 @@ bằng `@Environment(AudioPlayer.self)`. Không có state phát nhạc nào nằ
 - `AsyncImage` chỉ cache trong bộ nhớ, cuộn nhanh sẽ tải lại ảnh.
 - Chưa có test.
 - Chưa xử lý gián đoạn audio (có cuộc gọi đến, rút tai nghe) — xem `AVAudioSession.interruptionNotification`.
+
+---
+
+# Roadmap: từ React Native dev → middle-level Swift/iOS dev
+
+Bảng đối chiếu RN ↔ Swift cụ thể trong codebase này nằm ở mục
+[Đối chiếu với React Native](#đối-chiếu-với-react-native) phía trên.
+
+**Ước lượng:** học ~2h/ngày → **6–9 tháng** để vững mức middle.
+Nếu làm full-time trong một dự án iOS thật → **4–6 tháng**.
+
+## Giai đoạn 1 — Ngôn ngữ Swift (2–4 tuần)
+
+Đây là phần khác biệt lớn nhất so với JS. Đừng viết Swift bằng tư duy JavaScript.
+
+**Nền tảng**
+- Value type vs reference type (`struct` vs `class`) — hiểu **thật kỹ**, đây là gốc rễ của SwiftUI
+- Optionals: `?`, `!`, `if let`, `guard let`, `??`, optional chaining. Không có `undefined`
+- `let` vs `var`, mutability, `mutating func`
+- Enum với associated values + `switch` exhaustive + pattern matching (mạnh hơn TS union nhiều)
+- Closures, trailing closure syntax, `@escaping`, capture list `[weak self]`
+- Protocol + extension + protocol-oriented programming (thay cho interface + mixin)
+- Generics, `where` clause, associated types
+- Error handling: `throws` / `try` / `do-catch` / `Result` — khác hoàn toàn try-catch của JS
+
+**Trung cấp (bắt buộc cho mức middle)**
+- ARC, retain cycle, `weak` / `unowned` — RN không có khái niệm này, bỏ qua là leak memory
+- `some` vs `any` (opaque type vs existential)
+- Property wrappers (`@propertyWrapper`) — hiểu để biết `@State` hoạt động ra sao
+- Result builders — nền tảng của cú pháp SwiftUI
+- `Equatable`, `Hashable`, `Identifiable`, `Comparable`, `Codable`
+- Access control: `private`, `fileprivate`, `internal`, `public`, `open`
+
+📚 [The Swift Programming Language](https://docs.swift.org/swift-book/) (đọc hết), Hacking with Swift "100 Days of SwiftUI".
+
+> Trong project: [Track.swift](MusicPlayer/Models/Track.swift) (struct, optional, computed property),
+> [MusicSearchService.swift](MusicPlayer/Services/MusicSearchService.swift) (protocol, enum error, generics của `Decodable`).
+
+## Giai đoạn 2 — Concurrency (1–2 tuần, đừng bỏ qua)
+
+Swift 6 bật strict concurrency checking. Đây là chỗ dev mới hay chết.
+
+- `async/await`, `Task`, `TaskGroup`, structured concurrency, cancellation
+- `actor`, `@MainActor`, isolation
+- `Sendable` và data-race safety
+- `AsyncSequence` / `AsyncStream`
+- **Combine**: publisher/subscriber — vẫn gặp nhiều ở codebase cũ (giống RxJS)
+- GCD cũ (`DispatchQueue.main.async`) — chỉ cần đọc hiểu code legacy
+
+> Khác JS: JS đơn luồng nên `await` luôn an toàn. Swift đa luồng thật → phải luôn nghĩ
+> "đoạn code này đang chạy trên thread nào".
+>
+> Trong project: [AudioPlayer.swift](MusicPlayer/Services/AudioPlayer.swift) (`@MainActor`,
+> `nonisolated`, `MainActor.assumeIsolated`), [AudioPlayer+NowPlaying.swift](MusicPlayer/Services/AudioPlayer+NowPlaying.swift)
+> (`@Sendable` — chỗ từng gây crash thật), [SearchViewModel.swift](MusicPlayer/ViewModels/SearchViewModel.swift) (cancellation).
+
+## Giai đoạn 3 — SwiftUI (4–6 tuần)
+
+- Layout: `VStack`/`HStack`/`ZStack`, `Grid`, `LazyVGrid`, `GeometryReader`, `Spacer`, alignment guides
+- State: `@State`, `@Binding`, `@Observable`, `@Environment`, `@Bindable`
+- **View identity & diffing** — hiểu `id`, structural identity, vì sao view bị khởi tạo lại.
+  Tương tự `key` trong React nhưng ngầm hơn nhiều
+- `NavigationStack`, `NavigationPath`, deep link, `.sheet`, `.fullScreenCover`, `.alert`
+- `List`, `ForEach`, swipe actions, pull-to-refresh, `LazyVStack` + pagination
+- Animation: `withAnimation`, `.animation`, `matchedGeometryEffect`, transitions, `Animatable`
+- Custom `ViewModifier`, `PreferenceKey`, custom `Layout` protocol
+- Form input, `@FocusState`, xử lý bàn phím
+- Performance: tránh re-render thừa, `EquatableView`, chia nhỏ view
+
+> Trong project: toàn bộ thư mục [Views/](MusicPlayer/Views/).
+
+## Giai đoạn 4 — UIKit cơ bản (1–2 tuần)
+
+Không thể bỏ nếu muốn xin việc — phần lớn app production vẫn còn UIKit.
+
+- `UIViewController` lifecycle, `UINavigationController`, `UITabBarController`
+- Auto Layout + anchors, `UITableView` / `UICollectionView` + diffable data source
+- **Interop**: `UIViewRepresentable`, `UIViewControllerRepresentable`, `UIHostingController`
+
+## Giai đoạn 5 — Nền tảng iOS & networking
+
+- App lifecycle, `SceneDelegate`/`AppDelegate`, `Info.plist`, entitlements
+- `URLSession` async, custom `URLProtocol` để mock, interceptor, retry, refresh token
+- `Codable` nâng cao: custom `CodingKeys`, `init(from:)`, date strategy, JSON lồng/động
+- Persistence: `UserDefaults`, **Keychain**, file system, **SwiftData** và/hoặc **Core Data**
+- Permissions: camera, ảnh, vị trí, thông báo
+- Push notification (APNs) + Firebase, deep link & Universal Links
+- Background tasks, background download
+- Image loading/caching (`AsyncImage`, Kingfisher, Nuke)
+- Accessibility (VoiceOver, Dynamic Type), localization, dark mode
+
+## Giai đoạn 6 — Kiến trúc & chất lượng (chỗ phân biệt junior/middle)
+
+- **MVVM** chuẩn với SwiftUI, và biết **khi nào không cần** ViewModel
+- Dependency Injection (init injection, `@Environment`, hoặc Factory / swift-dependencies)
+- Repository / Service layer dựa trên protocol để test được
+- Modularization bằng **SPM local packages** (rất được ưa chuộng hiện nay)
+- Coordinator / router pattern cho navigation phức tạp
+- TCA (The Composable Architecture) — optional, nhưng biết thì rất có giá.
+  Tư duy giống Redux nên dev RN học nhanh
+
+**Testing**
+- `XCTest` và **Swift Testing** (framework mới: `@Test`, `#expect`)
+- Unit test ViewModel, mock qua protocol, test code async
+- UI test cơ bản, snapshot testing (swift-snapshot-testing)
+
+## Giai đoạn 7 — Tooling & ship app
+
+- Xcode thành thạo: schemes, build configurations, **xcconfig**, targets, build phases
+- SPM & CocoaPods (đọc được Podfile của dự án cũ)
+- **Instruments**: Time Profiler, Allocations, Leaks, SwiftUI instrument
+- LLDB, breakpoint có điều kiện, symbolic breakpoint, view hierarchy debugger
+- Code signing, provisioning profile, certificates
+- TestFlight, App Store Connect, quy trình review, **Privacy Manifest** (bắt buộc), ATT
+- CI/CD: Fastlane, Xcode Cloud hoặc GitHub Actions
+- SwiftLint / SwiftFormat, Crashlytics / Sentry, symbolicate crash log
+
+## Lộ trình thực hành
+
+| # | Project | Học được gì |
+|---|---|---|
+| 1 | Todo offline | SwiftUI + SwiftData + CRUD, làm quen state & layout |
+| 2 | List + detail gọi API | URLSession async, pagination, loading/error state, cache ảnh |
+| 3 | **App nhạc này** ✅ | AVFoundation, `@Observable`, MVVM, tích hợp hệ thống |
+| 4 | App có auth | Keychain, refresh token, deep link, push notification, tab bar |
+| 5 | Refactor #4 | Tách SPM modules, viết unit test, thêm DI, đo bằng Instruments |
+| 6 | Viết lại 1 màn hình bằng UIKit | Auto Layout + nhúng vào SwiftUI qua `UIViewControllerRepresentable` |
+
+## Bẫy phổ biến với dev từ RN sang
+
+- Dùng `class` cho mọi thứ như JS object → mặc định nên dùng `struct`
+- Quên `[weak self]` trong closure → retain cycle, memory leak
+- Force unwrap `!` bừa bãi → crash production
+- Nghĩ SwiftUI view là "component instance" → thực ra nó chỉ là **mô tả**, bị tạo lại liên tục
+- Cập nhật UI từ background thread → cần `@MainActor`
+- Bỏ qua UIKit/Auto Layout vì "đã có SwiftUI" → rớt phỏng vấn
